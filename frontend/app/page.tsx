@@ -188,6 +188,70 @@ export default function Home() {
         </div>
       </header>
 
+      {/* Onboarding Banner */}
+      <div className="max-w-8xl w-full mx-auto px-6 pt-6">
+        <div className="p-4 rounded-2xl bg-indigo-950/25 border border-indigo-500/20 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex-1">
+            <h3 className="text-xs font-bold text-indigo-400 uppercase tracking-wider">How it works</h3>
+            <p className="text-xs text-slate-300 mt-1">
+              Select a simulated customer and paste their meeting notes. The AI will calculate churn risks, query playbook policies using **semantic RAG**, fetch their MongoDB history, and recommend Next Best Actions that CSMs can approve to write to memory.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-400">
+            <div className="flex items-center gap-1.5 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-slate-800">
+              <span className="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] flex items-center justify-center font-bold">1</span>
+              <span>Select Account</span>
+            </div>
+            <span className="text-slate-700">→</span>
+            <div className="flex items-center gap-1.5 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-slate-800">
+              <span className="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] flex items-center justify-center font-bold">2</span>
+              <span>Paste Notes</span>
+            </div>
+            <span className="text-slate-700">→</span>
+            <div className="flex items-center gap-1.5 bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-slate-800">
+              <span className="w-4 h-4 rounded-full bg-indigo-500/20 text-indigo-300 text-[10px] flex items-center justify-center font-bold">3</span>
+              <span>Approve / Teach AI</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Metric Row */}
+      <div className="max-w-8xl w-full mx-auto px-6 pt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Active Client</span>
+          <span className="text-base font-bold text-slate-100 mt-1 truncate">{selectedCustomer}</span>
+        </div>
+        <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Risk Assessment</span>
+          <span className={`text-base font-bold mt-1 ${
+            result ? (
+              result.risk_level === "HIGH" ? "text-rose-500" :
+              result.risk_level === "MEDIUM" ? "text-amber-500" : "text-emerald-500"
+            ) : "text-slate-500"
+          }`}>
+            {result ? result.risk_level : "Awaiting Analysis"}
+          </span>
+        </div>
+        <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Sentiment Health</span>
+          <span className={`text-base font-bold mt-1 ${
+            result ? (
+              result.sentiment_score <= 0.4 ? "text-rose-400" :
+              result.sentiment_score <= 0.7 ? "text-amber-400" : "text-emerald-400"
+            ) : "text-slate-500"
+          }`}>
+            {result ? `${result.sentiment_score} / 1.0` : "Awaiting Analysis"}
+          </span>
+        </div>
+        <div className="bg-slate-900/30 border border-slate-800/80 rounded-2xl p-4 flex flex-col justify-between">
+          <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Memory Log Count</span>
+          <span className="text-base font-bold text-indigo-400 mt-1">
+            {history ? `${history.past_interactions.length} interactions` : "Loading..."}
+          </span>
+        </div>
+      </div>
+
       {/* Workspace */}
       <main className="flex-1 p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 max-w-8xl w-full mx-auto">
         
@@ -195,7 +259,10 @@ export default function Home() {
         <section className="lg:col-span-3 flex flex-col gap-6">
           {/* Customer Selector Card */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">Customer Context</h2>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Customer Context</h2>
+              <span className="text-[10px] text-slate-500 font-medium font-mono">Account Config</span>
+            </div>
             
             {isAddingCustomer ? (
               <form onSubmit={handleAddCustomCustomer} className="flex gap-2">
@@ -259,12 +326,15 @@ export default function Home() {
 
           {/* Customer History memory Card */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 flex-1 flex flex-col min-h-[350px]">
-            <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-              <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Account Memory
-            </h2>
+            <div className="flex justify-between items-start mb-4">
+              <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Account Memory
+              </h2>
+              <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/50 font-mono">MongoDB Store</span>
+            </div>
 
             {history && history.past_interactions.length > 0 ? (
               <div className="flex-1 overflow-y-auto space-y-4 pr-1 max-h-[500px]">
@@ -334,7 +404,10 @@ export default function Home() {
         <section className="lg:col-span-4 flex flex-col gap-6">
           {/* Preset Buttons */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-3">Simulation Presets</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Simulation Presets</h2>
+              <span className="text-[10px] text-slate-500 font-mono">Quick Test Cases</span>
+            </div>
             <div className="grid grid-cols-1 gap-2">
               {PRESETS.map((preset, idx) => (
                 <button
@@ -353,7 +426,10 @@ export default function Home() {
 
           {/* Transcript Input area */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 flex-1 flex flex-col backdrop-blur-sm">
-            <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-3">Customer Transcript</h2>
+            <div className="flex justify-between items-center mb-3">
+              <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Customer Transcript</h2>
+              <span className="text-[10px] text-slate-500 font-mono">CSM Input Panel</span>
+            </div>
             <div className="flex-1 flex flex-col gap-3 min-h-[300px]">
               <textarea
                 value={transcript}
@@ -396,7 +472,10 @@ export default function Home() {
               
               {/* Risk & Sentiment Header Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 backdrop-blur-sm">
-                <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-4">Pipeline Analysis</h2>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Pipeline Analysis</h2>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-bold font-mono">AI Agent Output</span>
+                </div>
                 
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   {/* Risk Badge */}
@@ -445,12 +524,15 @@ export default function Home() {
 
               {/* RAG Knowledge Playbooks Card */}
               <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5 backdrop-blur-sm">
-                <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider mb-3.5 flex items-center gap-2">
-                  <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                  </svg>
-                  Retrieved Playbooks (RAG)
-                </h2>
+                <div className="flex justify-between items-start mb-3.5">
+                  <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider flex items-center gap-2">
+                    <svg className="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                    Retrieved Playbooks (RAG)
+                  </h2>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/50 font-mono">Semantic RAG</span>
+                </div>
 
                 <div className="space-y-2.5">
                   {result.relevant_knowledge && result.relevant_knowledge.length > 0 ? (
@@ -478,7 +560,10 @@ export default function Home() {
 
               {/* Next Best Actions list */}
               <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider px-1">Next Best Actions</h2>
+                <div className="flex justify-between items-center px-1 mb-2.5">
+                  <h2 className="text-sm font-semibold text-indigo-400 uppercase tracking-wider">Next Best Actions</h2>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-bold font-mono">Action Recommendations</span>
+                </div>
                 {result.actions && result.actions.length > 0 ? (
                   result.actions.map((act) => (
                     <div
