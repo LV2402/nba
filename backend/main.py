@@ -8,7 +8,7 @@ from agents.planner_agent import plan_and_recommend
 from agents.history_agent import get_customer_history
 from services.database import actions_collection, memory_collection
 
-load_dotenv()
+load_dotenv(override=True)
 
 app = FastAPI(title="Intelligent Next Best Action Platform")
 

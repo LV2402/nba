@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from groq import Groq
 from google import genai
 
-load_dotenv()
+load_dotenv(override=True)
 
 # Initialize clients based on availability
 groq_key = os.getenv("GROQ_API_KEY")
