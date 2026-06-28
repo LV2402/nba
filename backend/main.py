@@ -6,7 +6,8 @@ from dotenv import load_dotenv
 
 from agents.planner_agent import plan_and_recommend
 from agents.history_agent import get_customer_history
-from services.database import actions_collection, memory_collection
+from services.database import actions_collection, memory_collection, knowledge_collection
+from services.embeddings import refresh_knowledge_embeddings
 
 load_dotenv(override=True)
 
@@ -125,3 +126,84 @@ def get_history(name: str):
         return history
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to fetch history for customer {name}: {str(e)}")
+
+# --- Dynamic Playbook & History Management Endpoints ---
+
+class PlaybookCreateRequest(BaseModel):
+    title: str
+    content: str
+
+class ActionItemLog(BaseModel):
+    title: str
+    outcome: str = "Completed successfully"
+
+class HistoryLogRequest(BaseModel):
+    customer: str
+    transcript: str
+    date: str = None
+    actions_taken: list[ActionItemLog] = []
+
+@app.get("/api/playbooks")
+def get_playbooks():
+    """Retrieve all playbooks from MongoDB"""
+    try:
+        playbooks = list(knowledge_collection.find({}, {"_id": 0}))
+        return playbooks
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch playbooks: {str(e)}")
+
+@app.post("/api/playbooks")
+def create_playbook(request: PlaybookCreateRequest):
+    """Add a new custom playbook and re-index embeddings dynamically"""
+    if not request.title or not request.content:
+        raise HTTPException(status_code=400, detail="Title and content are required")
+    try:
+        existing = knowledge_collection.find_one({"title": request.title})
+        if existing:
+            raise HTTPException(status_code=400, detail="A playbook with this title already exists")
+            
+        new_doc = {
+            "id": f"kb_{datetime.datetime.utcnow().strftime('%s%f')[-8:]}",
+            "title": request.title,
+            "content": request.content
+        }
+        knowledge_collection.insert_one(new_doc)
+        refresh_knowledge_embeddings()
+        return {"status": "success", "message": f"Playbook '{request.title}' created and indexed successfully"}
+    except HTTPException as he:
+        raise he
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create playbook: {str(e)}")
+
+@app.post("/api/customer-history")
+def log_customer_history(request: HistoryLogRequest):
+    """Log a manual historical interaction transcript and actions taken"""
+    if not request.customer or not request.transcript:
+        raise HTTPException(status_code=400, detail="Customer name and transcript are required")
+        
+    try:
+        date_str = request.date or datetime.datetime.utcnow().strftime("%Y-%m-%d")
+        
+        db_actions = []
+        for act in request.actions_taken:
+            db_actions.append({
+                "title": act.title,
+                "description": "CSM manual engagement log",
+                "confidence": 1.0,
+                "reasoning": "Logged manually by customer success manager",
+                "evidence": ["Manual Log"],
+                "status": "approved",
+                "outcome": act.outcome
+            })
+            
+        new_interaction = {
+            "customer": request.customer,
+            "date": date_str,
+            "transcript": request.transcript,
+            "actions_taken": db_actions
+        }
+        
+        memory_collection.insert_one(new_interaction)
+        return {"status": "success", "message": f"Successfully logged past interaction for {request.customer}"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to log interaction: {str(e)}")

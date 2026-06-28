@@ -81,3 +81,54 @@ export async function updateActionStatus(actionId: string, status: 'approved' | 
   const data = await res.json();
   return data.status === 'success';
 }
+
+export interface Playbook {
+  title: string;
+  content: string;
+}
+
+export interface CustomHistoryAction {
+  title: string;
+  outcome: string;
+}
+
+export interface CustomHistoryLog {
+  customer: string;
+  transcript: string;
+  date?: string;
+  actions_taken: CustomHistoryAction[];
+}
+
+export async function fetchPlaybooks(): Promise<Playbook[]> {
+  const res = await fetch(`${API_BASE_URL}/api/playbooks`);
+  if (!res.ok) throw new Error('Failed to fetch playbooks');
+  return res.json();
+}
+
+export async function addPlaybook(playbook: Playbook): Promise<boolean> {
+  const res = await fetch(`${API_BASE_URL}/api/playbooks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(playbook)
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.detail || 'Failed to create playbook');
+  }
+  const data = await res.json();
+  return data.status === 'success';
+}
+
+export async function logCustomerHistory(log: CustomHistoryLog): Promise<boolean> {
+  const res = await fetch(`${API_BASE_URL}/api/customer-history`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(log)
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.detail || 'Failed to log customer history');
+  }
+  const data = await res.json();
+  return data.status === 'success';
+}
